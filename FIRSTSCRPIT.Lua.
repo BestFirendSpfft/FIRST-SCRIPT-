@@ -1,0 +1,159 @@
+
+local KeySystem = true
+local CorrectKey = "among us spy"
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "I luv your mon",
+   LoadingTitle = "Загрузка скрипта...",
+   LoadingSubtitle = "by Delta Developer",
+   ConfigurationSaving = {
+      Enabled = false
+   },
+   KeySystem = KeySystem,
+   KeySettings = {
+      Title = "Требуется ключ",
+      Subtitle = "Введите правильный ключ доступа",
+      Note = "Ключ можно получить у создателя",
+      FileName = "ILuvYourMonKey",
+      SaveKey = true,
+      GrabKeyFromUrl = "", -- Оставляем пустым для ручного ввода
+      Key = {CorrectKey}
+   }
+})
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local flyConnection
+local ballConnection
+local bodyVelocity
+local bodyGyro
+
+local MainTab = Window:CreateTab("Функции", 4483345998)
+
+ (Slider)
+MainTab:CreateSlider({
+   Name = "Скорость бега (Speed)",
+   Range = {16, 250},
+   Increment = 5,
+   Suffix = " studs",
+   CurrentValue = 16,
+   Flag = "SpeedSlider",
+   Callback = function(Value)
+       if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+           LocalPlayer.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = Value
+       end
+   end,
+})
+ (Toggle)
+MainTab:CreateToggle({
+   Name = "Режим полета (Fly)",
+   CurrentValue = false,
+   Flag = "FlyToggle",
+   Callback = function(Value)
+       if Value then
+           
+           local character = LocalPlayer.Character
+           if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+           local hrp = character.HumanoidRootPart
+           local humanoid = character:FindFirstChildOfClass("Humanoid")
+           
+           humanoid.PlatformStand = true
+           
+           bodyVelocity = Instance.new("BodyVelocity")
+           bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+           bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+           bodyVelocity.Parent = hrp
+           
+           bodyGyro = Instance.new("BodyGyro")
+           bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+           bodyGyro.CFrame = hrp.CFrame
+           bodyGyro.Parent = hrp
+           
+           local camera = workspace.CurrentCamera
+           
+           flyConnection = RunService.RenderStepped:Connect(function()
+               if not character or not hrp.Parent then return end
+               
+               local moveDirection = humanoid.MoveDirection
+               local velocity = Vector3.new(0, 0, 0)
+               
+               if moveDirection.Magnitude > 0 then
+                   velocity = moveDirection * 70
+               end
+            
+               if game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.Space) then
+                   velocity = velocity + Vector3.new(0, 50, 0)
+               end
+               
+               bodyVelocity.Velocity = velocity
+               bodyGyro.CFrame = camera.CFrame
+           end)
+       else
+           if flyConnection then flyConnection:Disconnect() end
+           if bodyVelocity then bodyVelocity:Destroy() end
+           if bodyGyro then bodyGyro:Destroy() end
+           if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+               LocalPlayer.Character:FindFirstChildOfClass("Humanoid").PlatformStand = false
+           end
+       end
+   end,
+})
+
+ (Toggle)
+MainTab:CreateToggle({
+   Name = "Режим шара (Потеря гравитации в покое)",
+   CurrentValue = false,
+   Flag = "BallToggle",
+   Callback = function(Value)
+       if Value then
+           local character = LocalPlayer.Character
+           if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+           local hrp = character.HumanoidRootPart
+           local humanoid = character:FindFirstChildOfClass("Humanoid")
+           
+           local floatForce = Instance.new("BodyForce")
+           floatForce.Name = "BallFloatForce"
+           floatForce.Parent = hrp
+           
+           local counter = 0
+           ballConnection = RunService.Heartbeat:Connect(function()
+               if not character or not hrp.Parent then return end
+  
+               if humanoid.MoveDirection.Magnitude == 0 then
+                   
+                   local totalMass = 0
+                   for _, part in pairs(character:GetChildren()) do
+                       if part:IsA("BasePart") then
+                           totalMass = totalMass + part:GetMass()
+                       end
+                   end
+                   
+                   counter = counter + 0.1
+                   floatForce.Force = Vector3.new(0, (totalMass * workspace.Gravity) + math.sin(counter) * 15, 0)
+               else
+      
+                   floatForce.Force = Vector3.new(0, 0, 0)
+               end
+           end)
+       else
+           -- Выключение режима шара
+           if ballConnection then ballConnection:Disconnect() end
+           if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+               local force = LocalPlayer.Character.HumanoidRootPart:FindFirstChild("BallFloatForce")
+               if force then force:Destroy() end
+           end
+       end
+   end,
+})
+
+-- Уведомление об успешной авторизации
+Rayfield:Notify({
+   Title = "Доступ разрешен!",
+   Content = "Добро пожаловать в скрипт 'I luv your mon'",
+   Duration = 4,
+   Image = 4483345998,
+})
